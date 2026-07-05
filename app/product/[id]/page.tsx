@@ -86,6 +86,8 @@ const SingleProductPage = async ({ params }: Props) => {
           <Price
             price={product.price}
             id={product.id}
+            name={product.title}
+            img={product.img || "/temporary/p1.png"}
             options={product.options}
           />
         </div>
