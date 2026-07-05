@@ -6,18 +6,57 @@ import Link from "next/link";
 const ContactPage = () => {
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
   const [submitted, setSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     setForm({ ...form, [e.target.name]: e.target.value });
+    setError(null);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
+    setLoading(true);
+    setError(null);
+
+    // Simple client side validation
+    if (!form.name.trim() || !form.email.trim() || !form.message.trim()) {
+      setError("Please fill in all required fields.");
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: form.name.trim(),
+          email: form.email.trim(),
+          subject: form.subject || "General Inquiry",
+          message: form.message.trim(),
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        setError(data.error || "Failed to send message. Please try again.");
+        return;
+      }
+
+      setSubmitted(true);
+    } catch (err) {
+      setError("A network error occurred. Please check your connection and try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <div className="min-h-[calc(100vh-6rem)] md:min-h-[calc(100vh-9rem)]">
+    <div className="min-h-[calc(100vh-6rem)] md:min-h-[calc(100vh-9rem)] bg-fuchsia-50/10">
       {/* HERO SECTION */}
       <div className="bg-gradient-to-br from-red-500 to-red-700 text-white py-16 px-4 text-center">
         <h1 className="text-4xl md:text-5xl font-bold uppercase mb-3">Contact Us</h1>
@@ -60,8 +99,8 @@ const ContactPage = () => {
               </div>
               <div>
                 <h3 className="font-bold text-red-500 uppercase text-sm mb-1">Phone</h3>
-                <p className="text-gray-600 text-sm">+1 (123) 456-7890</p>
-                <p className="text-gray-600 text-sm">+1 (123) 456-7891</p>
+                <p className="text-gray-600 text-sm"><a href="tel:+11234567890" className="hover:underline">+1 (123) 456-7890</a></p>
+                <p className="text-gray-600 text-sm"><a href="tel:+11234567891" className="hover:underline">+1 (123) 456-7891</a></p>
               </div>
             </div>
 
@@ -72,8 +111,8 @@ const ContactPage = () => {
               </div>
               <div>
                 <h3 className="font-bold text-red-500 uppercase text-sm mb-1">Email</h3>
-                <p className="text-gray-600 text-sm">hello@massimo.com</p>
-                <p className="text-gray-600 text-sm">orders@massimo.com</p>
+                <p className="text-gray-600 text-sm"><a href="mailto:hello@massimo.com" className="hover:underline">hello@massimo.com</a></p>
+                <p className="text-gray-600 text-sm"><a href="mailto:orders@massimo.com" className="hover:underline">orders@massimo.com</a></p>
               </div>
             </div>
 
@@ -99,23 +138,30 @@ const ContactPage = () => {
 
           {submitted ? (
             <div className="flex flex-col items-center justify-center gap-6 py-16 text-center bg-fuchsia-50 rounded-2xl border-2 border-red-100">
-              <span className="text-7xl">🎉</span>
+              <span className="text-7xl animate-bounce">🎉</span>
               <h3 className="text-2xl font-bold text-red-500">Message Sent!</h3>
-              <p className="text-gray-500 max-w-xs">
-                Thank you for reaching out. We&apos;ll get back to you within 24 hours.
+              <p className="text-gray-500 max-w-xs text-sm">
+                Thank you for reaching out. We have received your inquiry and will get back to you within 24 hours.
               </p>
               <button
                 onClick={() => { setSubmitted(false); setForm({ name: "", email: "", subject: "", message: "" }); }}
-                className="bg-red-500 text-white py-2 px-6 rounded-md hover:bg-red-600 transition-colors font-semibold uppercase text-sm"
+                className="bg-red-500 text-white py-2 px-6 rounded-md hover:bg-red-600 transition-colors font-semibold uppercase text-sm shadow-md"
               >
                 Send Another
               </button>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+              {error && (
+                <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs font-semibold flex items-center gap-2">
+                  <span>⚠️</span>
+                  <span>{error}</span>
+                </div>
+              )}
+
               {/* Name */}
-              <div className="flex flex-col gap-1">
-                <label className="text-sm font-semibold text-red-400 uppercase tracking-wider">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-bold uppercase tracking-wider text-gray-500">
                   Your Name *
                 </label>
                 <input
@@ -125,13 +171,13 @@ const ContactPage = () => {
                   onChange={handleChange}
                   required
                   placeholder="John Doe"
-                  className="p-3 ring-1 ring-gray-200 rounded-xl outline-none focus:ring-red-400 transition-all text-gray-700 placeholder-gray-300 bg-white"
+                  className="p-3 ring-1 ring-red-100 rounded-xl outline-none focus:ring-2 focus:ring-red-400 transition-all text-gray-700 placeholder-gray-300 bg-white text-sm"
                 />
               </div>
 
               {/* Email */}
-              <div className="flex flex-col gap-1">
-                <label className="text-sm font-semibold text-red-400 uppercase tracking-wider">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-bold uppercase tracking-wider text-gray-500">
                   Email Address *
                 </label>
                 <input
@@ -141,20 +187,20 @@ const ContactPage = () => {
                   onChange={handleChange}
                   required
                   placeholder="john@example.com"
-                  className="p-3 ring-1 ring-gray-200 rounded-xl outline-none focus:ring-red-400 transition-all text-gray-700 placeholder-gray-300 bg-white"
+                  className="p-3 ring-1 ring-red-100 rounded-xl outline-none focus:ring-2 focus:ring-red-400 transition-all text-gray-700 placeholder-gray-300 bg-white text-sm"
                 />
               </div>
 
               {/* Subject */}
-              <div className="flex flex-col gap-1">
-                <label className="text-sm font-semibold text-red-400 uppercase tracking-wider">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-bold uppercase tracking-wider text-gray-500">
                   Subject
                 </label>
                 <select
                   name="subject"
                   value={form.subject}
                   onChange={handleChange}
-                  className="p-3 ring-1 ring-gray-200 rounded-xl outline-none focus:ring-red-400 transition-all text-gray-700 bg-white"
+                  className="p-3 ring-1 ring-red-100 rounded-xl outline-none focus:ring-2 focus:ring-red-400 transition-all text-gray-700 bg-white text-sm"
                 >
                   <option value="">Select a topic...</option>
                   <option value="order">Order Inquiry</option>
@@ -166,8 +212,8 @@ const ContactPage = () => {
               </div>
 
               {/* Message */}
-              <div className="flex flex-col gap-1">
-                <label className="text-sm font-semibold text-red-400 uppercase tracking-wider">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-bold uppercase tracking-wider text-gray-500">
                   Message *
                 </label>
                 <textarea
@@ -177,15 +223,23 @@ const ContactPage = () => {
                   required
                   rows={5}
                   placeholder="Write your message here..."
-                  className="p-3 ring-1 ring-gray-200 rounded-xl outline-none focus:ring-red-400 transition-all text-gray-700 placeholder-gray-300 bg-white resize-none"
+                  className="p-3 ring-1 ring-red-100 rounded-xl outline-none focus:ring-2 focus:ring-red-400 transition-all text-gray-700 placeholder-gray-300 bg-white resize-none text-sm"
                 />
               </div>
 
               <button
                 type="submit"
-                className="bg-red-500 text-white py-4 rounded-xl font-bold uppercase tracking-wider hover:bg-red-600 transition-colors duration-200 mt-2"
+                disabled={loading}
+                className="bg-red-500 text-white py-4 rounded-xl font-bold uppercase tracking-wider hover:bg-red-600 disabled:bg-red-300 transition-colors duration-200 mt-2 shadow-md flex items-center justify-center gap-2"
               >
-                Send Message →
+                {loading ? (
+                  <>
+                    <span className="animate-spin inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full" />
+                    Sending Message...
+                  </>
+                ) : (
+                  "Send Message →"
+                )}
               </button>
             </form>
           )}

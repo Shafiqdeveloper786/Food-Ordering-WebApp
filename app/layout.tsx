@@ -3,6 +3,7 @@ import Notifications from "@/components/Notifications";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { Providers } from "./providers";
 
 export const metadata: Metadata = {
   title: "Massimo — Food Delivery",
@@ -22,12 +23,14 @@ export default function RootLayout({
         fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'
       }}
     >
-      <body className="min-h-full flex flex-col">
-        <Notifications/>
-        <Navbar/>
-        {children}
-        <Footer/>
-        </body>
+      <body className="min-h-full flex flex-col overflow-x-hidden">
+        <Providers>
+          <Notifications/>
+          <Navbar/>
+          {children}
+          <Footer/>
+        </Providers>
+      </body>
     </html>
   );
 }
